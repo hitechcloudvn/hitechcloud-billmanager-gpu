@@ -1,13 +1,23 @@
-# HiTechCloud Cloud GPU cho BILLmanager 6
+<p align="center"><img src="docs/presentation/images/banner-vi.png" alt="HiTechCloud Cloud GPU cho BILLmanager: Module xử lý BILLmanager 6 đặt Cloud GPU của HiTechCloud theo biểu giá của bạn"></p>
 
-[English](README.md) · Thuộc bộ [module HiTechCloud cho BILLmanager](https://github.com/hitechcloudvn/hitechcloud-billmanager-core)
+# HiTechCloud Cloud GPU cho BILLmanager
 
-Module xử lý **`pmhitechcloudgpu`** cho ISPsystem BILLmanager 6 để bán lại HiTechCloud Cloud GPU (GPU Instance, NVIDIA B300/DGX B200/DGX H100/DGX Spark, GPU Clusters, AI Platform) của [my.hitechcloud.vn](https://my.hitechcloud.vn) qua User API công khai. Khách của bạn đặt mua và thanh toán trên BILLmanager của bạn; module đặt dịch vụ trên tài khoản đại lý HiTechCloud và trả bằng số dư tài khoản.
+[English](README.md) · **Tiếng Việt**
+
+Module xử lý `pmhitechcloudgpu` cho ISPsystem BILLmanager 6. Nhà cung cấp hosting dùng module để bán lại GPU Instance, NVIDIA B300, DGX B200, DGX H100, DGX Spark, GPU Clusters và AI Platform của HiTechCloud: khách đặt mua và trả tiền trên BILLmanager, module đặt dịch vụ trên tài khoản [my.hitechcloud.vn](https://my.hitechcloud.vn) của nhà cung cấp qua User API công khai và trả bằng số dư. Mã dùng chung là [hitechcloud-billmanager-core](https://github.com/hitechcloudvn/hitechcloud-billmanager-core), đã đóng gói trong zip phát hành.
+
+**Showcase**: [tính năng, luồng xử lý, thành phần](docs/presentation/SHOWCASE.vi.md) · **Bài giới thiệu**: [PowerPoint](docs/presentation/hitechcloud-billmanager-gpu-vi.pptx), [PDF](docs/presentation/hitechcloud-billmanager-gpu-vi.pdf)
+
+<p align="center"><img src="docs/presentation/images/features-vi.png" alt="Module xử lý làm được gì: Đặt đơn và trả tiền; Gắn biểu giá; Gia hạn đúng một lần mỗi kỳ; Đồng bộ trạng thái; Tạm ngưng thật; Lỗi thành task"></p>
+
+## Cách hoạt động
+
+<p align="center"><img src="docs/presentation/images/flow-vi.png" alt="Đơn đã trả tiền → Tra biểu giá → Đặt và trả tiền → Bàn giao GPU"></p>
 
 ## Cài đặt
 
-1. Tải `hitechcloud-billmanager-gpu-vX.Y.Z.zip` ở [Releases](../../releases), đối chiếu `SHA256SUMS`, giải nén trên máy BILLmanager và chạy `sh hitechcloud-billmanager-gpu/install.sh` bằng root. Cần `php-cli` 8.1+ có `pdo_mysql`, `simplexml`, `dom` và `proc_open`; script chép `processing/pmhitechcloudgpu`, `etc/xml/billmgr_mod_pmhitechcloudgpu.xml` và `lib/hitechcloud-billmanager-gpu/` vào `/usr/local/mgr5` rồi xoá cache XML của BILLmanager.
-2. *Products → Product types → Add*: tên nội bộ **`hitechcloudgpu`** (nên dùng; không có trường bắt buộc) — hoặc dùng loại chuẩn `vds`, loại này có thể đòi trường riêng khi mở dịch vụ.
+1. Tải `hitechcloud-billmanager-gpu-vX.Y.Z.zip` ở [Releases](https://github.com/hitechcloudvn/hitechcloud-billmanager-gpu/releases), đối chiếu `SHA256SUMS`, giải nén trên máy BILLmanager và chạy `sh hitechcloud-billmanager-gpu/install.sh` bằng root. Cần `php-cli` 8.1+ có `pdo_mysql`, `simplexml`, `dom` và `proc_open`; script chép `processing/pmhitechcloudgpu`, `etc/xml/billmgr_mod_pmhitechcloudgpu.xml` và `lib/hitechcloud-billmanager-gpu/` vào `/usr/local/mgr5` rồi xoá cache XML của BILLmanager.
+2. *Products → Product types → Add*: tên nội bộ **`hitechcloudgpu`** (nên dùng; không có trường bắt buộc), hoặc dùng loại chuẩn `vds`, loại này có thể đòi trường riêng khi mở dịch vụ.
 3. *Integration → Processing modules → Add → HiTechCloud Cloud GPU*. Điền cấu hình bên dưới; *Check connection* gọi `GET /details`.
 4. Tạo biểu giá thuộc loại sản phẩm đó với module xử lý này, rồi gắn mỗi biểu giá với một sản phẩm HiTechCloud (mục sau).
 
@@ -40,15 +50,15 @@ Mã tuỳ chọn cấu hình (hệ điều hành, vị trí…) lấy ở `GET /
 |---|---|---|
 | `open` | `POST /order/{product}` + `POST /invoice/{id}/credit`; mã gốc lưu ở `hitechcloud_service_id`, chạy lại không đặt mua lần hai | `hitechcloudgpu.open` (hàm open của loại sản phẩm) |
 | `prolong` | `POST /service/{id}/renew` + trả bằng số dư, mỗi ngày hết hạn một lần | `service.postprolong` |
-| `suspend` / `resume` | tạm ngưng / mở lại mọi VM của dịch vụ (`POST /service/{id}/vms/{vm}/suspend|unsuspend`) | `service.postsuspend` / `service.postresume` |
+| `suspend` / `resume` | tạm ngưng / mở lại mọi VM của dịch vụ (`POST /service/{id}/vms/{vm}/suspend\|unsuspend`) | `service.postsuspend` / `service.postresume` |
 | `setparam` | đổi biểu giá → `POST /service/{id}/upgrade` (+ trả bằng số dư); bị từ chối → `service.changepricelist.rollback`. Thay đổi add-on không được chuyển lên | `service.postsetparam` |
 | `close` | `POST /service/{id}/cancel` (cuối kỳ hoặc ngay) | `service.postclose` |
 | `sync_item` | `GET /service/{id}` → tham số `hitechcloud_status`, `hitechcloud_next_due` | `service.saveparam` |
-| `check_connection` / `tune_connection` | `GET /details` / danh sách chọn của form cấu hình | — |
+| `check_connection` / `tune_connection` | `GET /details` / danh sách chọn của form cấu hình | không có |
 
 Lỗi được ghi vào thao tác đang chạy để BILLmanager tự chạy lại; lỗi cấu hình (và lỗi sau 10 lần) chuyển thao tác sang thủ công và tạo việc cho bộ phận phụ trách module.
 
-## Giới hạn (nói thẳng)
+## Giới hạn
 
 1. **Chưa chạy trên BILLmanager thật** (phần mềm thương mại; bản thử phải cài trên máy chủ riêng, hiện không có máy). Làm theo tài liệu và ví dụ PHP của ISPsystem, đã kiểm bằng mô phỏng giao thức và trên OTE (bên dưới). Hãy thử trên BILLmanager của bạn với môi trường OTE trước.
 2. Thao tác không hỗ trợ sẽ báo lỗi rõ ràng, không giả thành công; dịch vụ gốc tính tiền vào tài khoản HiTechCloud của bạn từ lúc tạo.
@@ -62,3 +72,7 @@ Lỗi được ghi vào thao tác đang chạy để BILLmanager tự chạy l�
 ## Giấy phép
 
 MIT
+
+## Tài liệu dự án
+
+[Giấy phép](LICENSE) · [Chính sách bảo mật](SECURITY.md) · [Đóng góp](CONTRIBUTING.md) · [Quy tắc ứng xử](CODE_OF_CONDUCT.md) · [Hỗ trợ](SUPPORT.md) · [Nhật ký thay đổi](CHANGELOG.vi.md)
